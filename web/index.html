@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Doom · for Rules Engine</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a1014;color:#9fb0b2;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+  canvas{width:min(96vw,960px);aspect-ratio:320/200;image-rendering:pixelated;background:#000}
+  .pad{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .pad button{font:inherit;color:#cfd8d6;background:#121b20;border:1px solid #2a3a40;border-radius:3px;padding:10px 14px;touch-action:none;-webkit-tap-highlight-color:transparent}
+  .note{max-width:640px;text-align:center;line-height:1.6;opacity:.8}
+  a{color:#89d5c0}
+  body.embedded > *{display:none}
+</style>
+</head>
+<body>
+<canvas id="c" width="320" height="200"></canvas>
+<div class="pad" id="pad"></div>
+<p class="note" id="st">Loading Doom and Freedoom (about 25 MB the first time)…</p>
+<p class="note">Doom engine: id Software's released source via <a href="https://github.com/ozkl/doomgeneric">doomgeneric</a>, GPL-2.0 (<a href="LICENSE.txt">licence</a>). Levels and art: <a href="https://freedoom.github.io/">Freedoom</a> (<a href="FREEDOOM-COPYING.txt">licence</a>). This page's source: <a href="https://github.com/RC101FITLAB/rules-engine-doom">rules-engine-doom</a>, GPL-2.0. Inside Rules Engine, this page runs as a separate program in a frame; the two only trade pictures and key presses.</p>
+<script>
+/* Two modes.
+   On its own: Doom on a canvas, keyboard and touch buttons.
+   Inside Rules Engine (in a frame): no canvas. Each frame is shrunk to the size Rules Engine asks for and posted to it; key presses come back the same way. */
+const KEYS = { ArrowUp: 0xad, ArrowDown: 0xaf, ArrowLeft: 0xac, ArrowRight: 0xae, Control: 0xa3, ' ': 0xa2, Enter: 13, Escape: 27, Tab: 9, Shift: 0x80 + 0x36, ',': 0xa0, '.': 0xa1, y: 121, n: 110 };
+const NAMED = { up: 0xad, down: 0xaf, left: 0xac, right: 0xae, fire: 0xa3, use: 0xa2, enter: 13, esc: 27, map: 9, run: 0x80 + 0x36, strafel: 0xa0, strafer: 0xa1, yes: 121, no: 110 };
+const embedded = window.parent !== window;
+if (embedded) document.body.classList.add('embedded');
+const press = (code, down) => { (Module.keys = Module.keys || []).push((down ? 256 : 0) | code); };
+let want = { w: 80, h: 50 }, parentWin = embedded ? window.parent : null, frames = 0;
+const cv = document.getElementById('c'), cx = cv.getContext('2d'), img = cx.createImageData(320, 200), st = document.getElementById('st');
+var Module = {
+  arguments: ['-iwad', 'freedoom1.wad'],
+  keys: [],
+  print: t => console.log(t), printErr: t => console.warn(t),
+  setStatus: t => { if (t) st.textContent = t; if (parentWin && t) parentWin.postMessage({ doom: 'status', text: t }, '*'); },
+  onFrame(px, w, h) {
+    frames++;
+    if (frames === 1) { st.textContent = 'Doom is running.'; if (parentWin) parentWin.postMessage({ doom: 'ready' }, '*'); }
+    if (!parentWin) { const d = img.data; for (let i = 0, p = 0; i < w * h; i++, p += 4) { d[p] = px[p + 2]; d[p + 1] = px[p + 1]; d[p + 2] = px[p]; d[p + 3] = 255; } cx.putImageData(img, 0, 0); return; }
+    const W = want.w, H = want.h, out = new Uint8ClampedArray(W * H * 3), sx = w / W, sy = h / H;   // average each block of Doom pixels into one
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let r = 0, g = 0, b = 0, n = 0;
+      for (let yy = Math.floor(y * sy); yy < Math.floor((y + 1) * sy); yy++) for (let xx = Math.floor(x * sx); xx < Math.floor((x + 1) * sx); xx++) { const p = (yy * w + xx) * 4; b += px[p]; g += px[p + 1]; r += px[p + 2]; n++; }
+      const o = (y * W + x) * 3; out[o] = r / n; out[o + 1] = g / n; out[o + 2] = b / n; }
+    parentWin.postMessage({ doom: 'frame', w: W, h: H, rgb: out }, '*', [out.buffer]);
+  }
+};
+window.addEventListener('message', e => { const m = e.data || {}; if (e.source !== window.parent) return;
+  if (m.doom === 'size') want = { w: Math.max(16, Math.min(160, m.w | 0)), h: Math.max(10, Math.min(100, m.h | 0)) };
+  if (m.doom === 'key' && NAMED[m.key] != null) press(NAMED[m.key], !!m.down); });
+addEventListener('keydown', e => { const c = KEYS[e.key] ?? KEYS[e.key.toLowerCase()]; if (c != null) { press(c, true); e.preventDefault(); } });
+addEventListener('keyup', e => { const c = KEYS[e.key] ?? KEYS[e.key.toLowerCase()]; if (c != null) { press(c, false); e.preventDefault(); } });
+const pad = document.getElementById('pad');
+for (const [label, name] of [['◀', 'left'], ['▲', 'up'], ['▼', 'down'], ['▶', 'right'], ['fire', 'fire'], ['use', 'use'], ['enter', 'enter'], ['esc', 'esc'], ['map', 'map']]) {
+  const b = document.createElement('button'); b.textContent = label;
+  b.onpointerdown = e => { e.preventDefault(); press(NAMED[name], true); }; b.onpointerup = b.onpointerleave = () => press(NAMED[name], false);
+  pad.appendChild(b); }
+</script>
+<script src="doom.js"></script>
+</body>
+</html>

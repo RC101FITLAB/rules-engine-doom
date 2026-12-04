@@ -1,0 +1,28 @@
+# Builds Doom to WebAssembly and publishes this repo's page (GitHub Pages, source: GitHub Actions).
+name: build
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with: { version: 3.1.74 }
+      - name: doomgeneric (GPL-2.0), pinned
+        run: git clone https://github.com/ozkl/doomgeneric src-dg && git -C src-dg checkout e257a09527062bfb986b6e5e0780839b6cbd5b71
+      - name: Freedoom (BSD-style licence), pinned release
+        run: |
+          curl -fsSL -o fd.zip https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip
+          mkdir -p wad && unzip -j fd.zip '*/freedoom1.wad' '*/COPYING.txt' -d wad && ls -la wad
+      - run: bash build.sh
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
