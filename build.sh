@@ -7,6 +7,7 @@ FLAGS="-O2 -w -DNORMALUNIX -DLINUX -D_DEFAULT_SOURCE -DDOOMGENERIC_RESX=320 -DDO
 mkdir -p build site
 for f in $SRC; do emcc $FLAGS -c "$D/$f.c" -o "build/$f.o"; done
 emcc $FLAGS -I"$D" -c platform/doomgeneric_rulesengine.c -o build/platform.o
+emcc $FLAGS -I"$D" -c platform/rulesengine_state.c -o build/state.o
 emcc build/*.o -O2 -o site/doom.js -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=67108864 -sENVIRONMENT=web -sFORCE_FILESYSTEM=1 \
   --preload-file wad/freedoom1.wad@freedoom1.wad
 cp web/index.html site/index.html

@@ -13,3 +13,6 @@ This page is a separate program. Rules Engine (`play doom`) opens it in a hidden
 GitHub Actions (`.github/workflows/build.yml`) installs Emscripten, fetches doomgeneric and Freedoom at pinned versions, runs `build.sh`, and publishes `site/` to GitHub Pages. In repo Settings → Pages, set **Source: GitHub Actions** once.
 
 No sound yet (version 1).
+
+## Wick plays (Rules Engine v4.45)
+`platform/rulesengine_state.c` lets Rules Engine's Wick play Doom herself. When Rules Engine sends `{doom: 'watch', on: 1}`, each second tic the page posts `{doom: 'state', s}`: a JSON line with only what a player could know from where she stands. That's her health, armour, ammo and weapon; the monsters in sight (by Doom's own line-of-sight check) with angle and distance; items in sight; how far she could walk in nine directions; the nearest doors, switches and exits; and whether the wall ahead can be used. `{doom: 'newgame', skill}` starts E1M1. Rules Engine decides her keys from that and sends them the usual way.

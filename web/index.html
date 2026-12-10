@@ -36,6 +36,7 @@ var Module = {
   keys: [],
   print: t => console.log(t), printErr: t => console.warn(t),
   setStatus: t => { if (t) st.textContent = t; if (parentWin && t) parentWin.postMessage({ doom: 'status', text: t }, '*'); },
+  onState(j) { if (parentWin) parentWin.postMessage({ doom: 'state', s: j }, '*'); },   // what Wick can know, when Rules Engine asks (rulesengine_state.c)
   onFrame(px, w, h) {
     frames++;
     if (frames === 1) { st.textContent = 'Doom is running.'; if (parentWin) parentWin.postMessage({ doom: 'ready' }, '*'); }
@@ -49,7 +50,9 @@ var Module = {
 };
 window.addEventListener('message', e => { const m = e.data || {}; if (e.source !== window.parent) return;
   if (m.doom === 'size') want = { w: Math.max(16, Math.min(160, m.w | 0)), h: Math.max(10, Math.min(100, m.h | 0)), crop: Math.max(20, Math.min(200, m.crop | 0 || 200)) };
-  if (m.doom === 'key' && NAMED[m.key] != null) press(NAMED[m.key], !!m.down); });
+  if (m.doom === 'key' && NAMED[m.key] != null) press(NAMED[m.key], !!m.down);
+  if (m.doom === 'watch' && Module._re_watch) Module._re_watch(m.on ? 1 : 0);
+  if (m.doom === 'newgame' && Module._re_newgame) Module._re_newgame(m.skill == null ? 2 : m.skill | 0); });
 addEventListener('keydown', e => { const c = KEYS[e.key] ?? KEYS[e.key.toLowerCase()]; if (c != null) { press(c, true); e.preventDefault(); } });
 addEventListener('keyup', e => { const c = KEYS[e.key] ?? KEYS[e.key.toLowerCase()]; if (c != null) { press(c, false); e.preventDefault(); } });
 const pad = document.getElementById('pad');

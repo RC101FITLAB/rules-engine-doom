@@ -10,7 +10,8 @@ EM_JS(void, js_frame, (uint32_t *p, int w, int h), { if (Module.onFrame) Module.
 EM_JS(int, js_key, (void), { var q = Module.keys || (Module.keys = []); return q.length ? q.shift() : -1; });
 
 void DG_Init(void) {}
-void DG_DrawFrame(void) { js_frame(DG_ScreenBuffer, DOOMGENERIC_RESX, DOOMGENERIC_RESY); }
+void re_state_tick(void);
+void DG_DrawFrame(void) { js_frame(DG_ScreenBuffer, DOOMGENERIC_RESX, DOOMGENERIC_RESY); re_state_tick(); }   /* and, when Rules Engine asks, what Wick can know (rulesengine_state.c) */
 void DG_SleepMs(uint32_t ms) { (void)ms; }   /* the browser drives the loop */
 uint32_t DG_GetTicksMs(void) { return (uint32_t)emscripten_get_now(); }
 int DG_GetKey(int *pressed, unsigned char *key) { int k = js_key(); if (k < 0) return 0; *pressed = (k >> 8) & 1; *key = (unsigned char)(k & 0xff); return 1; }
